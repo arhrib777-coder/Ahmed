@@ -1,0 +1,1434 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>By Ahmed 2026 - صاوب كلمة سر</title>
+    <style>
+        :root {
+            --bg: #000000;
+            --neon-green: #00ff41;
+            --neon-green-dim: #00cc33;
+            --neon-blue: #00d4ff;
+            --neon-blue-dim: #0099cc;
+            --neon-purple: #b400ff;
+            --neon-purple-dim: #8a00cc;
+            --neon-pink: #ff00ff;
+            --glass-bg: rgba(0, 0, 0, 0.65);
+            --glass-border: rgba(255, 255, 255, 0.08);
+            --text: #e0e0e0;
+            --text-secondary: #a0a0a0;
+            --radius: 18px;
+            --radius-sm: 12px;
+            --transition: 0.35s cubic-bezier(0.25, 0.8, 0.25, 1.2);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', 'Tahoma', 'Arial', sans-serif;
+            background: #000000;
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow-x: hidden;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            -webkit-user-select: none;
+            position: relative;
+        }
+
+        /* ─── Canvas Background ─── */
+        #particlesCanvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        /* ─── Scanlines Overlay ─── */
+        .scanlines {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: repeating-linear-gradient(0deg,
+                    transparent,
+                    transparent 3px,
+                    rgba(0, 0, 0, 0.04) 3px,
+                    rgba(0, 0, 0, 0.04) 6px);
+            pointer-events: none;
+            z-index: 9998;
+            opacity: 0.7;
+        }
+
+        /* ─── Grid Dots Background ─── */
+        .grid-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: radial-gradient(circle, rgba(0, 255, 65, 0.06) 1px, transparent 1px);
+            background-size: 32px 32px;
+            pointer-events: none;
+            z-index: 0;
+            opacity: 0.5;
+        }
+
+        /* ─── Screen Containers ─── */
+        .screen {
+            position: relative;
+            z-index: 10;
+            width: 100%;
+            max-width: 520px;
+            padding: 20px;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            transition: opacity 0.5s ease, transform 0.5s ease;
+        }
+
+        .screen.active {
+            display: flex;
+            animation: screenIn 0.6s ease forwards;
+        }
+
+        @keyframes screenIn {
+            from {
+                opacity: 0;
+                transform: translateY(25px) scale(0.96);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        /* ─── Loading Screen ─── */
+        #loadingScreen {
+            z-index: 100;
+        }
+
+        .loading-card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(28px);
+            -webkit-backdrop-filter: blur(28px);
+            border: 1.5px solid var(--glass-border);
+            border-radius: var(--radius);
+            padding: 40px 30px;
+            width: 100%;
+            max-width: 440px;
+            text-align: center;
+            box-shadow:
+                0 0 50px rgba(0, 255, 65, 0.15),
+                0 0 100px rgba(0, 212, 255, 0.08),
+                0 20px 60px rgba(0, 0, 0, 0.7);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .loading-card::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: conic-gradient(from 0deg,
+                    transparent,
+                    rgba(0, 255, 65, 0.05),
+                    transparent,
+                    rgba(0, 212, 255, 0.05),
+                    transparent,
+                    rgba(180, 0, 255, 0.05),
+                    transparent);
+            animation: rotateGlow 8s linear infinite;
+            pointer-events: none;
+        }
+
+        @keyframes rotateGlow {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        .loading-card .terminal-name {
+            font-family: 'Consolas', 'Courier New', 'Courier', monospace;
+            font-size: 2rem;
+            font-weight: bold;
+            color: var(--neon-green);
+            text-shadow:
+                0 0 10px var(--neon-green),
+                0 0 25px var(--neon-green),
+                0 0 50px var(--neon-green),
+                0 0 80px rgba(0, 255, 65, 0.5);
+            animation: terminalBlink 0.9s ease-in-out infinite;
+            letter-spacing: 3px;
+            margin-bottom: 30px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .loading-card .terminal-name::after {
+            content: '▌';
+            animation: cursorBlink 0.55s step-end infinite;
+            font-size: 1.6rem;
+            vertical-align: middle;
+            margin-left: 2px;
+        }
+
+        @keyframes terminalBlink {
+            0%,
+            100% {
+                opacity: 1;
+            }
+            50% {
+                opacity: 0.55;
+            }
+        }
+
+        @keyframes cursorBlink {
+            0%,
+            100% {
+                opacity: 1;
+            }
+            50% {
+                opacity: 0;
+            }
+        }
+
+        .progress-container {
+            width: 100%;
+            height: 10px;
+            background: rgba(255, 255, 255, 0.06);
+            border-radius: 20px;
+            overflow: hidden;
+            position: relative;
+            z-index: 1;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.5);
+        }
+
+        .progress-bar {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg,
+                    var(--neon-green),
+                    #00ff88,
+                    var(--neon-green));
+            border-radius: 20px;
+            box-shadow:
+                0 0 15px var(--neon-green),
+                0 0 35px rgba(0, 255, 65, 0.6),
+                inset 0 0 8px rgba(255, 255, 255, 0.2);
+            transition: width 0.05s linear;
+            position: relative;
+        }
+
+        .progress-bar::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            right: 0;
+            width: 30px;
+            height: 100%;
+            background: rgba(255, 255, 255, 0.35);
+            border-radius: 20px;
+            filter: blur(4px);
+        }
+
+        .progress-text {
+            font-family: 'Consolas', 'Courier New', monospace;
+            color: var(--neon-green);
+            margin-top: 14px;
+            font-size: 1.1rem;
+            letter-spacing: 2px;
+            position: relative;
+            z-index: 1;
+            text-shadow: 0 0 8px var(--neon-green);
+        }
+
+        .loading-subtitle {
+            color: var(--text-secondary);
+            font-size: 0.8rem;
+            margin-top: 8px;
+            letter-spacing: 4px;
+            position: relative;
+            z-index: 1;
+            opacity: 0.7;
+        }
+
+        /* ─── Password Screen ─── */
+        #passwordScreen {
+            z-index: 90;
+        }
+
+        .password-card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(28px);
+            -webkit-backdrop-filter: blur(28px);
+            border: 1.5px solid var(--glass-border);
+            border-radius: var(--radius);
+            padding: 35px 28px;
+            width: 100%;
+            max-width: 420px;
+            text-align: center;
+            box-shadow:
+                0 0 50px rgba(180, 0, 255, 0.12),
+                0 0 80px rgba(0, 212, 255, 0.07),
+                0 20px 60px rgba(0, 0, 0, 0.7);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .password-card::before {
+            content: '';
+            position: absolute;
+            top: -1px;
+            left: -1px;
+            right: -1px;
+            bottom: -1px;
+            border-radius: var(--radius);
+            background: linear-gradient(135deg,
+                    rgba(0, 255, 65, 0.3),
+                    transparent 30%,
+                    transparent 60%,
+                    rgba(180, 0, 255, 0.3));
+            z-index: -1;
+            animation: borderGlow 4s ease-in-out infinite;
+            opacity: 0.6;
+        }
+
+        @keyframes borderGlow {
+            0%,
+            100% {
+                opacity: 0.4;
+            }
+            50% {
+                opacity: 0.8;
+            }
+        }
+
+        .password-card .icon-lock {
+            font-size: 3.5rem;
+            margin-bottom: 15px;
+            animation: floatLock 3s ease-in-out infinite;
+            filter: drop-shadow(0 0 20px var(--neon-purple));
+        }
+
+        @keyframes floatLock {
+            0%,
+            100% {
+                transform: translateY(0);
+            }
+            50% {
+                transform: translateY(-12px);
+            }
+        }
+
+        .password-card h3 {
+            font-size: 1.4rem;
+            margin-bottom: 8px;
+            color: #fff;
+            letter-spacing: 1px;
+        }
+
+        .password-card .subtitle {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            margin-bottom: 22px;
+            letter-spacing: 0.5px;
+        }
+
+        .input-group {
+            position: relative;
+            width: 100%;
+            margin-bottom: 18px;
+        }
+
+        .input-group input {
+            width: 100%;
+            padding: 14px 18px;
+            background: rgba(0, 0, 0, 0.55);
+            border: 1.5px solid rgba(255, 255, 255, 0.2);
+            border-radius: var(--radius-sm);
+            color: #fff;
+            font-size: 1rem;
+            letter-spacing: 2px;
+            outline: none;
+            transition: all var(--transition);
+            text-align: center;
+            font-family: 'Consolas', 'Courier New', monospace;
+        }
+
+        .input-group input:focus {
+            border-color: var(--neon-purple);
+            box-shadow:
+                0 0 20px rgba(180, 0, 255, 0.35),
+                0 0 45px rgba(180, 0, 255, 0.15),
+                inset 0 0 15px rgba(180, 0, 255, 0.05);
+        }
+
+        .input-group input::placeholder {
+            color: rgba(255, 255, 255, 0.3);
+            letter-spacing: 1px;
+            font-family: 'Segoe UI', 'Tahoma', sans-serif;
+        }
+
+        .btn {
+            padding: 14px 32px;
+            border: none;
+            border-radius: 50px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            letter-spacing: 1.2px;
+            transition: all var(--transition);
+            position: relative;
+            overflow: hidden;
+            font-family: inherit;
+            outline: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .btn:active {
+            transform: scale(0.94);
+        }
+
+        .btn-neon-green {
+            background: transparent;
+            color: var(--neon-green);
+            border: 2px solid var(--neon-green);
+            box-shadow:
+                0 0 18px rgba(0, 255, 65, 0.35),
+                0 0 40px rgba(0, 255, 65, 0.12),
+                inset 0 0 18px rgba(0, 255, 65, 0.06);
+            text-shadow: 0 0 8px var(--neon-green);
+        }
+
+        .btn-neon-green:hover {
+            background: rgba(0, 255, 65, 0.1);
+            box-shadow:
+                0 0 30px rgba(0, 255, 65, 0.55),
+                0 0 60px rgba(0, 255, 65, 0.22),
+                inset 0 0 25px rgba(0, 255, 65, 0.12);
+            transform: translateY(-3px);
+        }
+
+        .btn-neon-blue {
+            background: transparent;
+            color: var(--neon-blue);
+            border: 2px solid var(--neon-blue);
+            box-shadow:
+                0 0 18px rgba(0, 212, 255, 0.35),
+                0 0 40px rgba(0, 212, 255, 0.12),
+                inset 0 0 18px rgba(0, 212, 255, 0.06);
+            text-shadow: 0 0 8px var(--neon-blue);
+            margin-top: 10px;
+            width: 100%;
+        }
+
+        .btn-neon-blue:hover {
+            background: rgba(0, 212, 255, 0.1);
+            box-shadow:
+                0 0 30px rgba(0, 212, 255, 0.55),
+                0 0 60px rgba(0, 212, 255, 0.22),
+                inset 0 0 25px rgba(0, 212, 255, 0.12);
+            transform: translateY(-3px);
+        }
+
+        .btn-neon-purple {
+            background: transparent;
+            color: var(--neon-purple);
+            border: 2px solid var(--neon-purple);
+            box-shadow:
+                0 0 18px rgba(180, 0, 255, 0.35),
+                0 0 40px rgba(180, 0, 255, 0.12),
+                inset 0 0 18px rgba(180, 0, 255, 0.06);
+            text-shadow: 0 0 8px var(--neon-purple);
+            width: 100%;
+            font-size: 0.9rem;
+            letter-spacing: 1.5px;
+        }
+
+        .btn-neon-purple:hover {
+            background: rgba(180, 0, 255, 0.1);
+            box-shadow:
+                0 0 30px rgba(180, 0, 255, 0.55),
+                0 0 60px rgba(180, 0, 255, 0.22),
+                inset 0 0 25px rgba(180, 0, 255, 0.12);
+            transform: translateY(-3px);
+        }
+
+        .btn-full {
+            width: 100%;
+        }
+
+        .btn-shake {
+            animation: shake 0.55s ease;
+        }
+
+        @keyframes shake {
+            0%,
+            100% {
+                transform: translateX(0);
+            }
+            15% {
+                transform: translateX(-10px);
+            }
+            30% {
+                transform: translateX(10px);
+            }
+            45% {
+                transform: translateX(-8px);
+            }
+            60% {
+                transform: translateX(6px);
+            }
+            75% {
+                transform: translateX(-4px);
+            }
+            90% {
+                transform: translateX(2px);
+            }
+        }
+
+        /* ─── Main App Screen ─── */
+        #mainApp {
+            z-index: 80;
+        }
+
+        .main-card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(28px);
+            -webkit-backdrop-filter: blur(28px);
+            border: 1.5px solid var(--glass-border);
+            border-radius: var(--radius);
+            padding: 35px 28px;
+            width: 100%;
+            max-width: 460px;
+            text-align: center;
+            box-shadow:
+                0 0 50px rgba(0, 255, 65, 0.1),
+                0 0 80px rgba(0, 212, 255, 0.06),
+                0 0 40px rgba(180, 0, 255, 0.08),
+                0 20px 60px rgba(0, 0, 0, 0.7);
+            position: relative;
+            overflow: visible;
+        }
+
+        .main-card::before {
+            content: '';
+            position: absolute;
+            top: -2px;
+            left: -2px;
+            right: -2px;
+            bottom: -2px;
+            border-radius: var(--radius);
+            background: linear-gradient(135deg,
+                    rgba(0, 255, 65, 0.25),
+                    transparent 25%,
+                    transparent 50%,
+                    rgba(0, 212, 255, 0.2),
+                    transparent 75%,
+                    rgba(180, 0, 255, 0.2));
+            z-index: -1;
+            animation: borderGlowMain 5s ease-in-out infinite;
+            opacity: 0.5;
+        }
+
+        @keyframes borderGlowMain {
+            0%,
+            100% {
+                opacity: 0.35;
+            }
+            33% {
+                opacity: 0.65;
+            }
+            66% {
+                opacity: 0.45;
+            }
+        }
+
+        .main-card .app-title {
+            font-family: 'Consolas', 'Courier New', monospace;
+            font-size: 1.6rem;
+            font-weight: bold;
+            color: #fff;
+            letter-spacing: 2px;
+            margin-bottom: 6px;
+            text-shadow: 0 0 15px rgba(255, 255, 255, 0.4);
+        }
+
+        .main-card .app-title span {
+            color: var(--neon-green);
+            text-shadow: 0 0 15px var(--neon-green), 0 0 30px var(--neon-green);
+        }
+
+        .main-card .app-subtitle {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            margin-bottom: 25px;
+            letter-spacing: 2px;
+        }
+
+        .input-group label {
+            display: block;
+            text-align: right;
+            margin-bottom: 6px;
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            letter-spacing: 0.5px;
+        }
+
+        .input-group input.name-input {
+            width: 100%;
+            padding: 14px 18px;
+            background: rgba(0, 0, 0, 0.5);
+            border: 1.5px solid rgba(255, 255, 255, 0.18);
+            border-radius: var(--radius-sm);
+            color: #fff;
+            font-size: 1rem;
+            letter-spacing: 1px;
+            outline: none;
+            transition: all var(--transition);
+            text-align: center;
+            font-family: 'Segoe UI', 'Tahoma', sans-serif;
+        }
+
+        .input-group input.name-input:focus {
+            border-color: var(--neon-blue);
+            box-shadow:
+                0 0 20px rgba(0, 212, 255, 0.3),
+                0 0 40px rgba(0, 212, 255, 0.1),
+                inset 0 0 15px rgba(0, 212, 255, 0.04);
+        }
+
+        .difficulty-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .diff-btn {
+            flex: 1;
+            min-width: 80px;
+            padding: 12px 16px;
+            border-radius: 50px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            letter-spacing: 0.8px;
+            transition: all var(--transition);
+            background: rgba(0, 0, 0, 0.5);
+            border: 1.5px solid rgba(255, 255, 255, 0.2);
+            color: var(--text-secondary);
+            text-align: center;
+            font-family: inherit;
+            outline: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .diff-btn:hover {
+            border-color: rgba(255, 255, 255, 0.5);
+            color: #fff;
+            transform: translateY(-2px);
+        }
+
+        .diff-btn.selected-easy {
+            border-color: var(--neon-green) !important;
+            color: var(--neon-green) !important;
+            box-shadow: 0 0 20px rgba(0, 255, 65, 0.35), 0 0 40px rgba(0, 255, 65, 0.1);
+            text-shadow: 0 0 8px var(--neon-green);
+            background: rgba(0, 255, 65, 0.08);
+        }
+
+        .diff-btn.selected-medium {
+            border-color: var(--neon-blue) !important;
+            color: var(--neon-blue) !important;
+            box-shadow: 0 0 20px rgba(0, 212, 255, 0.35), 0 0 40px rgba(0, 212, 255, 0.1);
+            text-shadow: 0 0 8px var(--neon-blue);
+            background: rgba(0, 212, 255, 0.08);
+        }
+
+        .diff-btn.selected-hard {
+            border-color: var(--neon-purple) !important;
+            color: var(--neon-purple) !important;
+            box-shadow: 0 0 20px rgba(180, 0, 255, 0.35), 0 0 40px rgba(180, 0, 255, 0.1);
+            text-shadow: 0 0 8px var(--neon-purple);
+            background: rgba(180, 0, 255, 0.08);
+        }
+
+        .result-box {
+            width: 100%;
+            background: rgba(0, 0, 0, 0.6);
+            border: 1.5px solid rgba(255, 255, 255, 0.15);
+            border-radius: var(--radius-sm);
+            padding: 16px 18px;
+            margin-top: 18px;
+            font-family: 'Consolas', 'Courier New', monospace;
+            font-size: 1.2rem;
+            letter-spacing: 2px;
+            color: var(--neon-green);
+            text-shadow: 0 0 10px var(--neon-green), 0 0 20px rgba(0, 255, 65, 0.4);
+            word-break: break-all;
+            text-align: center;
+            min-height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all var(--transition);
+            position: relative;
+        }
+
+        .result-box.has-value {
+            border-color: rgba(0, 255, 65, 0.5);
+            box-shadow:
+                0 0 20px rgba(0, 255, 65, 0.2),
+                0 0 40px rgba(0, 255, 65, 0.08),
+                inset 0 0 20px rgba(0, 255, 65, 0.04);
+            animation: resultGlow 2s ease-in-out infinite;
+        }
+
+        @keyframes resultGlow {
+            0%,
+            100% {
+                box-shadow: 0 0 20px rgba(0, 255, 65, 0.2), 0 0 40px rgba(0, 255, 65, 0.08);
+            }
+            50% {
+                box-shadow: 0 0 35px rgba(0, 255, 65, 0.4), 0 0 70px rgba(0, 255, 65, 0.18);
+            }
+        }
+
+        .result-placeholder {
+            color: rgba(255, 255, 255, 0.2);
+            font-family: 'Segoe UI', 'Tahoma', sans-serif;
+            font-size: 0.9rem;
+            letter-spacing: 1px;
+        }
+
+        .btn-row {
+            display: flex;
+            gap: 12px;
+            margin-top: 16px;
+            flex-wrap: wrap;
+        }
+
+        .btn-row .btn {
+            flex: 1;
+            min-width: 130px;
+        }
+
+        /* ─── Toast Notification ─── */
+        .toast {
+            position: fixed;
+            top: 30px;
+            left: 50%;
+            transform: translateX(-50%) translateY(-120px);
+            background: rgba(0, 0, 0, 0.85);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1.5px solid var(--neon-green);
+            border-radius: 50px;
+            padding: 14px 28px;
+            color: var(--neon-green);
+            font-weight: 600;
+            letter-spacing: 1px;
+            z-index: 9999;
+            box-shadow:
+                0 0 30px rgba(0, 255, 65, 0.4),
+                0 0 60px rgba(0, 255, 65, 0.15);
+            text-shadow: 0 0 8px var(--neon-green);
+            transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            pointer-events: none;
+            font-size: 0.95rem;
+            white-space: nowrap;
+        }
+
+        .toast.show {
+            transform: translateX(-50%) translateY(0);
+        }
+
+        /* ─── Footer ─── */
+        .footer {
+            position: fixed;
+            bottom: 18px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 50;
+            font-family: 'Consolas', 'Courier New', monospace;
+            font-size: 0.8rem;
+            letter-spacing: 3px;
+            color: rgba(255, 255, 255, 0.4);
+            text-shadow: 0 0 8px rgba(255, 255, 255, 0.2);
+            pointer-events: none;
+            text-align: center;
+        }
+
+        .footer span {
+            color: var(--neon-green);
+            text-shadow: 0 0 8px var(--neon-green);
+        }
+
+        /* ─── Responsive ─── */
+        @media (max-width: 540px) {
+            .screen {
+                padding: 12px;
+                max-width: 100%;
+            }
+
+            .loading-card,
+            .password-card,
+            .main-card {
+                padding: 28px 18px;
+                border-radius: var(--radius-sm);
+                max-width: 100%;
+            }
+
+            .loading-card .terminal-name {
+                font-size: 1.5rem;
+                letter-spacing: 2px;
+            }
+
+            .btn {
+                padding: 12px 22px;
+                font-size: 0.9rem;
+                letter-spacing: 0.8px;
+            }
+
+            .diff-btn {
+                padding: 10px 12px;
+                font-size: 0.78rem;
+                min-width: 65px;
+            }
+
+            .difficulty-group {
+                gap: 6px;
+            }
+
+            .result-box {
+                font-size: 1rem;
+                padding: 12px 14px;
+            }
+
+            .main-card .app-title {
+                font-size: 1.3rem;
+            }
+
+            .footer {
+                font-size: 0.7rem;
+                bottom: 10px;
+                letter-spacing: 2px;
+            }
+            .toast {
+                font-size: 0.8rem;
+                padding: 12px 20px;
+                top: 20px;
+            }
+        }
+
+        @media (max-width: 360px) {
+            .loading-card .terminal-name {
+                font-size: 1.2rem;
+            }
+            .btn {
+                padding: 10px 16px;
+                font-size: 0.8rem;
+            }
+            .diff-btn {
+                padding: 8px 10px;
+                font-size: 0.7rem;
+                min-width: 55px;
+            }
+            .difficulty-group {
+                gap: 4px;
+            }
+            .main-card {
+                padding: 20px 12px;
+            }
+            .input-group input.name-input,
+            .input-group input {
+                padding: 12px 14px;
+                font-size: 0.9rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ─── Canvas for Particles ─── -->
+    <canvas id="particlesCanvas"></canvas>
+
+    <!-- ─── Grid Background ─── -->
+    <div class="grid-bg"></div>
+
+    <!-- ─── Scanlines ─── -->
+    <div class="scanlines"></div>
+
+    <!-- ═══════════════ LOADING SCREEN ═══════════════ -->
+    <div class="screen" id="loadingScreen">
+        <div class="loading-card">
+            <div class="terminal-name">By Ahmed</div>
+            <div class="progress-container">
+                <div class="progress-bar" id="progressBar"></div>
+            </div>
+            <div class="progress-text" id="progressText">0%</div>
+            <div class="loading-subtitle">جاري التحميل...</div>
+        </div>
+    </div>
+
+    <!-- ═══════════════ PASSWORD SCREEN ═══════════════ -->
+    <div class="screen" id="passwordScreen">
+        <div class="password-card">
+            <div class="icon-lock">🔐</div>
+            <h3>أدخل كلمة السر</h3>
+            <p class="subtitle">باش تدخل للتطبيق</p>
+            <div class="input-group">
+                <input type="password" id="passwordInput" placeholder="• • • • • • • •" maxlength="30">
+            </div>
+            <button class="btn btn-neon-green btn-full" id="btnSubmitPassword">
+                دخول ⚡
+            </button>
+            <button class="btn btn-neon-purple" id="btnMizajor" style="margin-top:12px;">
+                قم بميزاجور 📨
+            </button>
+        </div>
+    </div>
+
+    <!-- ═══════════════ MAIN APP ═══════════════ -->
+    <div class="screen" id="mainApp">
+        <div class="main-card">
+            <div class="app-title">⚙️ <span>صاوب</span> كلمة سر</div>
+            <p class="app-subtitle">بـ دارجة مغربية | Terminal Style</p>
+
+            <div class="input-group">
+                <label>كتب اسمك هنا :</label>
+                <input type="text" class="name-input" id="nameInput" placeholder="مثلا: ahmed" maxlength="25">
+            </div>
+
+            <div class="difficulty-group" id="difficultyGroup">
+                <button class="diff-btn selected-easy" data-diff="easy">🟢 سهل</button>
+                <button class="diff-btn" data-diff="medium">🔵 متوسط</button>
+                <button class="diff-btn" data-diff="hard">🟣 صعب</button>
+            </div>
+
+            <button class="btn btn-neon-green btn-full" id="btnGenerate">
+                ⚡ صاوب كلمة سر
+            </button>
+
+            <div class="result-box" id="resultBox">
+                <span class="result-placeholder">كلمة السر غاتبان هنا...</span>
+            </div>
+
+            <div class="btn-row">
+                <button class="btn btn-neon-blue" id="btnCopy" disabled>
+                    📋 نسخ كلمة السر
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ─── Toast Notification ─── -->
+    <div class="toast" id="toast"></div>
+
+    <!-- ─── Footer ─── -->
+    <div class="footer">By <span>Ahmed</span> 2026</div>
+
+    <script>
+        (function() {
+            // ═══════════════ DOM ELEMENTS ═══════════════
+            const canvas = document.getElementById('particlesCanvas');
+            const ctx = canvas.getContext('2d');
+
+            const loadingScreen = document.getElementById('loadingScreen');
+            const passwordScreen = document.getElementById('passwordScreen');
+            const mainApp = document.getElementById('mainApp');
+
+            const progressBar = document.getElementById('progressBar');
+            const progressText = document.getElementById('progressText');
+
+            const passwordInput = document.getElementById('passwordInput');
+            const btnSubmitPassword = document.getElementById('btnSubmitPassword');
+            const btnMizajor = document.getElementById('btnMizajor');
+
+            const nameInput = document.getElementById('nameInput');
+            const difficultyGroup = document.getElementById('difficultyGroup');
+            const btnGenerate = document.getElementById('btnGenerate');
+            const resultBox = document.getElementById('resultBox');
+            const btnCopy = document.getElementById('btnCopy');
+            const toast = document.getElementById('toast');
+
+            // ═══════════════ STATE ═══════════════
+            const STORAGE_KEY_VISITED = 'by_ahmed_2026_visited';
+            const STORAGE_KEY_AUTH = 'by_ahmed_2026_auth';
+            const CORRECT_PASSWORD = 'baypass';
+            let selectedDifficulty = 'easy';
+            let generatedPassword = '';
+
+            // ═══════════════ CANVAS PARTICLES ═══════════════
+            let particles = [];
+            const PARTICLE_COUNT = window.innerWidth < 540 ? 55 : 90;
+
+            const neonColors = [
+                { r: 0, g: 255, b: 65, alpha: 0.9 }, // neon green
+                { r: 0, g: 212, b: 255, alpha: 0.85 }, // neon blue
+                { r: 180, g: 0, b: 255, alpha: 0.8 }, // neon purple
+                { r: 0, g: 255, b: 136, alpha: 0.75 }, // green-cyan
+                { r: 120, g: 0, b: 255, alpha: 0.7 }, // violet
+                { r: 0, g: 180, b: 220, alpha: 0.8 }, // cyan
+            ];
+
+            class Particle {
+                constructor() {
+                    this.reset();
+                    // Start at random position
+                    this.y = Math.random() * canvas.height;
+                }
+
+                reset() {
+                    const color = neonColors[Math.floor(Math.random() * neonColors.length)];
+                    this.x = Math.random() * (canvas.width || window.innerWidth);
+                    this.y = (canvas.height || window.innerHeight) + Math.random() * 40;
+                    this.radius = Math.random() * 2.5 + 0.8;
+                    this.speedY = -(Math.random() * 0.6 + 0.2);
+                    this.speedX = (Math.random() - 0.5) * 0.4;
+                    this.color = color;
+                    this.glowRadius = this.radius * 5 + Math.random() * 10;
+                    this.opacity = Math.random() * 0.7 + 0.3;
+                    this.wobble = Math.random() * Math.PI * 2;
+                    this.wobbleSpeed = (Math.random() - 0.5) * 0.03;
+                }
+
+                update() {
+                    this.y += this.speedY;
+                    this.x += this.speedX + Math.sin(this.wobble) * 0.3;
+                    this.wobble += this.wobbleSpeed;
+                    this.opacity += (Math.random() - 0.5) * 0.008;
+                    this.opacity = Math.max(0.2, Math.min(1, this.opacity));
+
+                    if (this.y < -20 || this.x < -30 || this.x > (canvas.width || window.innerWidth) + 30) {
+                        this.reset();
+                        this.y = (canvas.height || window.innerHeight) + Math.random() * 30;
+                    }
+                }
+
+                draw(ctx) {
+                    ctx.save();
+                    ctx.globalAlpha = this.opacity * this.color.alpha;
+                    // Outer glow
+                    const gradient = ctx.createRadialGradient(this.x, this.y, 0, this.x, this.y, this.glowRadius);
+                    gradient.addColorStop(0,
+                        `rgba(${this.color.r},${this.color.g},${this.color.b},${this.opacity})`);
+                    gradient.addColorStop(0.4,
+                        `rgba(${this.color.r},${this.color.g},${this.color.b},${this.opacity * 0.4})`);
+                    gradient.addColorStop(1, 'rgba(0,0,0,0)');
+                    ctx.fillStyle = gradient;
+                    ctx.beginPath();
+                    ctx.arc(this.x, this.y, this.glowRadius, 0, Math.PI * 2);
+                    ctx.fill();
+                    // Core
+                    ctx.fillStyle =
+                        `rgba(${this.color.r},${this.color.g},${this.color.b},${this.opacity})`;
+                    ctx.beginPath();
+                    ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+                    ctx.fill();
+                    // Bright center
+                    ctx.fillStyle = 'rgba(255,255,255,0.7)';
+                    ctx.beginPath();
+                    ctx.arc(this.x, this.y, this.radius * 0.4, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.restore();
+                }
+            }
+
+            function initParticles() {
+                particles = [];
+                const count = PARTICLE_COUNT;
+                for (let i = 0; i < count; i++) {
+                    particles.push(new Particle());
+                }
+            }
+
+            function resizeCanvas() {
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+            }
+
+            function animateParticles() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                particles.forEach(p => {
+                    p.update();
+                    p.draw(ctx);
+                });
+                requestAnimationFrame(animateParticles);
+            }
+
+            resizeCanvas();
+            initParticles();
+            animateParticles();
+            window.addEventListener('resize', () => {
+                resizeCanvas();
+                initParticles();
+            });
+
+            // ═══════════════ SCREEN MANAGEMENT ═══════════════
+            function hideAllScreens() {
+                loadingScreen.classList.remove('active');
+                passwordScreen.classList.remove('active');
+                mainApp.classList.remove('active');
+                loadingScreen.style.display = 'none';
+                passwordScreen.style.display = 'none';
+                mainApp.style.display = 'none';
+            }
+
+            function showLoadingScreen() {
+                hideAllScreens();
+                loadingScreen.style.display = 'flex';
+                loadingScreen.classList.add('active');
+            }
+
+            function showPasswordScreen() {
+                hideAllScreens();
+                passwordScreen.style.display = 'flex';
+                passwordScreen.classList.add('active');
+                setTimeout(() => {
+                    passwordInput.focus();
+                }, 400);
+            }
+
+            function showMainApp() {
+                hideAllScreens();
+                mainApp.style.display = 'flex';
+                mainApp.classList.add('active');
+                setTimeout(() => {
+                    nameInput.focus();
+                }, 400);
+            }
+
+            // ═══════════════ TOAST ═══════════════
+            let toastTimeout;
+
+            function showToast(message, duration = 2200) {
+                clearTimeout(toastTimeout);
+                toast.textContent = message;
+                toast.classList.add('show');
+                toastTimeout = setTimeout(() => {
+                    toast.classList.remove('show');
+                }, duration);
+            }
+
+            // ═══════════════ LOADING LOGIC ═══════════════
+            function runLoading(callback) {
+                showLoadingScreen();
+                progressBar.style.width = '0%';
+                progressText.textContent = '0%';
+                const duration = 5000; // 5 seconds
+                const startTime = performance.now();
+
+                function updateLoading(timestamp) {
+                    const elapsed = timestamp - startTime;
+                    const progress = Math.min(100, (elapsed / duration) * 100);
+                    progressBar.style.width = progress.toFixed(1) + '%';
+                    progressText.textContent = Math.floor(progress) + '%';
+
+                    if (progress < 100) {
+                        requestAnimationFrame(updateLoading);
+                    } else {
+                        progressBar.style.width = '100%';
+                        progressText.textContent = '100%';
+                        setTimeout(() => {
+                            localStorage.setItem(STORAGE_KEY_VISITED, 'true');
+                            callback();
+                        }, 350);
+                    }
+                }
+
+                requestAnimationFrame(updateLoading);
+            }
+
+            // ═══════════════ PASSWORD LOGIC ═══════════════
+            function handlePasswordSubmit() {
+                const enteredPassword = passwordInput.value.trim();
+                if (enteredPassword === CORRECT_PASSWORD) {
+                    localStorage.setItem(STORAGE_KEY_AUTH, 'true');
+                    passwordInput.value = '';
+                    showMainApp();
+                } else {
+                    // Wrong password
+                    passwordInput.value = '';
+                    passwordInput.focus();
+                    // Shake effect
+                    btnSubmitPassword.classList.add('btn-shake');
+                    setTimeout(() => btnSubmitPassword.classList.remove('btn-shake'), 550);
+                    // Show alert in Darija
+                    alert('كلمة السر غالطة أخويا ❌');
+                    // Also shake the input
+                    passwordInput.style.borderColor = '#ff3333';
+                    passwordInput.style.boxShadow = '0 0 20px rgba(255,50,50,0.5), 0 0 40px rgba(255,50,50,0.2)';
+                    setTimeout(() => {
+                        passwordInput.style.borderColor = 'rgba(255,255,255,0.2)';
+                        passwordInput.style.boxShadow = '';
+                    }, 800);
+                }
+            }
+
+            // ═══════════════ PASSWORD GENERATION ═══════════════
+            function generatePassword(name, difficulty) {
+                if (!name || name.trim().length < 1) {
+                    name = 'user';
+                }
+                name = name.trim();
+                let result = name;
+
+                const numbers = '0123456789';
+                const lowercase = 'abcdefghijklmnopqrstuvwxyz';
+                const uppercase = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+                const symbols = '!@#$%&*_-+=?<>';
+
+                function randomFrom(str, count) {
+                    let out = '';
+                    for (let i = 0; i < count; i++) {
+                        out += str[Math.floor(Math.random() * str.length)];
+                    }
+                    return out;
+                }
+
+                function shuffleString(str) {
+                    const arr = str.split('');
+                    for (let i = arr.length - 1; i > 0; i--) {
+                        const j = Math.floor(Math.random() * (i + 1));
+                        [arr[i], arr[j]] = [arr[j], arr[i]];
+                    }
+                    return arr.join('');
+                }
+
+                switch (difficulty) {
+                    case 'easy':
+                        // Name + numbers only
+                        result = name + randomFrom(numbers, 5 + Math.floor(Math.random() * 3));
+                        break;
+                    case 'medium':
+                        // Name + mixed letters + numbers
+                        const medExtra = randomFrom(lowercase + uppercase + numbers, 6 + Math.floor(Math.random() *
+                            4));
+                        // Insert name inside randomly
+                        if (Math.random() > 0.5) {
+                            result = name + medExtra;
+                        } else {
+                            result = medExtra.slice(0, Math.floor(medExtra.length / 2)) + name + medExtra.slice(Math
+                                .floor(medExtra.length / 2));
+                        }
+                        result = shuffleString(result);
+                        // Ensure name is still somewhat recognizable
+                        if (!result.toLowerCase().includes(name.toLowerCase())) {
+                            result = name + medExtra;
+                        }
+                        break;
+                    case 'hard':
+                        // Name + everything mixed + symbols
+                        const hardExtra = randomFrom(lowercase + uppercase + numbers + symbols, 8 + Math.floor(Math
+                            .random() * 5));
+                        result = shuffleString(name + hardExtra);
+                        // Add extra symbols at random positions
+                        const extraSymbols = randomFrom(symbols, 2);
+                        result = result + extraSymbols;
+                        result = shuffleString(result);
+                        break;
+                    default:
+                        result = name + randomFrom(numbers, 5);
+                }
+
+                // Ensure minimum length
+                if (result.length < 6) {
+                    result += randomFrom(numbers + lowercase + uppercase, 6 - result.length);
+                }
+
+                // Limit max length
+                if (result.length > 30) {
+                    result = result.slice(0, 30);
+                }
+
+                return result;
+            }
+
+            function handleGenerate() {
+                const name = nameInput.value.trim();
+                if (!name || name.length < 1) {
+                    showToast('⚠️ كتب اسمك أولاً أخويا');
+                    nameInput.focus();
+                    nameInput.style.borderColor = '#ff3333';
+                    nameInput.style.boxShadow = '0 0 15px rgba(255,50,50,0.4)';
+                    setTimeout(() => {
+                        nameInput.style.borderColor = 'rgba(255,255,255,0.18)';
+                        nameInput.style.boxShadow = '';
+                    }, 900);
+                    return;
+                }
+
+                generatedPassword = generatePassword(name, selectedDifficulty);
+                resultBox.innerHTML = generatedPassword;
+                resultBox.classList.add('has-value');
+                btnCopy.disabled = false;
+                btnCopy.style.opacity = '1';
+                // Pulse animation on result
+                resultBox.style.transform = 'scale(1.03)';
+                setTimeout(() => {
+                    resultBox.style.transform = 'scale(1)';
+                }, 200);
+            }
+
+            function handleCopy() {
+                if (!generatedPassword) {
+                    showToast('⚠️ صاوب كلمة السر أولاً');
+                    return;
+                }
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(generatedPassword).then(() => {
+                        showToast('✅ تم النسخ بنجاح');
+                        // Brief flash on result box
+                        resultBox.style.borderColor = 'var(--neon-green)';
+                        resultBox.style.boxShadow =
+                            '0 0 40px rgba(0,255,65,0.6), 0 0 80px rgba(0,255,65,0.3)';
+                        setTimeout(() => {
+                            resultBox.style.borderColor = 'rgba(0,255,65,0.5)';
+                            resultBox.style.boxShadow =
+                                '0 0 20px rgba(0,255,65,0.2), 0 0 40px rgba(0,255,65,0.08), inset 0 0 20px rgba(0,255,65,0.04)';
+                        }, 600);
+                    }).catch(() => {
+                        fallbackCopy();
+                    });
+                } else {
+                    fallbackCopy();
+                }
+            }
+
+            function fallbackCopy() {
+                const textarea = document.createElement('textarea');
+                textarea.value = generatedPassword;
+                textarea.style.position = 'fixed';
+                textarea.style.opacity = '0';
+                textarea.style.left = '-9999px';
+                document.body.appendChild(textarea);
+                textarea.select();
+                textarea.setSelectionRange(0, 99999);
+                try {
+                    document.execCommand('copy');
+                    showToast('✅ تم النسخ بنجاح');
+                } catch (e) {
+                    showToast('❌ فشل النسخ، حاول مرة أخرى');
+                }
+                document.body.removeChild(textarea);
+            }
+
+            // ═══════════════ EVENT LISTENERS ═══════════════
+            btnSubmitPassword.addEventListener('click', handlePasswordSubmit);
+            passwordInput.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    handlePasswordSubmit();
+                }
+            });
+
+            btnMizajor.addEventListener('click', () => {
+                window.open('https://betaprofiles.com/install/block-ota/', '_blank', 'noopener,noreferrer');
+            });
+
+            btnGenerate.addEventListener('click', handleGenerate);
+            nameInput.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    handleGenerate();
+                }
+            });
+
+            btnCopy.addEventListener('click', handleCopy);
+
+            // Difficulty selection
+            difficultyGroup.addEventListener('click', (e) => {
+                const btn = e.target.closest('.diff-btn');
+                if (!btn) return;
+                const diff = btn.dataset.diff;
+                if (!diff) return;
+                selectedDifficulty = diff;
+                // Update button styles
+                const allBtns = difficultyGroup.querySelectorAll('.diff-btn');
+                allBtns.forEach(b => {
+                    b.classList.remove('selected-easy', 'selected-medium', 'selected-hard');
+                });
+                switch (diff) {
+                    case 'easy':
+                        btn.classList.add('selected-easy');
+                        break;
+                    case 'medium':
+                        btn.classList.add('selected-medium');
+                        break;
+                    case 'hard':
+                        btn.classList.add('selected-hard');
+                        break;
+                }
+                // Clear previous result if any
+                if (generatedPassword && nameInput.value.trim()) {
+                    handleGenerate();
+                }
+            });
+
+            // ═══════════════ INITIAL FLOW ═══════════════
+            function initApp() {
+                const hasVisited = localStorage.getItem(STORAGE_KEY_VISITED) === 'true';
+                const isAuthenticated = localStorage.getItem(STORAGE_KEY_AUTH) === 'true';
+
+                if (hasVisited && isAuthenticated) {
+                    // Returning user - go straight to main app
+                    showMainApp();
+                } else if (hasVisited && !isAuthenticated) {
+                    // Visited but not authenticated - show password
+                    showPasswordScreen();
+                } else {
+                    // First visit - show loading then password
+                    runLoading(() => {
+                        showPasswordScreen();
+                    });
+                }
+            }
+
+            // Start the app
+            initApp();
+
+            // ═══════════════ KEYBOARD SHORTCUT ═══════════════
+            document.addEventListener('keydown', (e) => {
+                // Ctrl+Shift+C to copy when on main app
+                if (e.ctrlKey && e.shiftKey && e.key === 'C' && mainApp.classList.contains('active')) {
+                    e.preventDefault();
+                    handleCopy();
+                }
+                // Ctrl+Shift+G to generate
+                if (e.ctrlKey && e.shiftKey && e.key === 'G' && mainApp.classList.contains('active')) {
+                    e.preventDefault();
+                    handleGenerate();
+                }
+            });
+
+            console.log('%c🔐 By Ahmed 2026 %c| %cصاوب كلمة سر %c| %cTerminal Edition',
+                'color:#00ff41;font-size:1.2em;font-weight:bold;',
+                '',
+                'color:#00d4ff;',
+                '',
+                'color:#b400ff;');
+            console.log('%cكلشي مبرمج بدارجة مغربية 💚', 'color:#00ff41;font-size:0.9em;');
+        })();
+    </script>
+</body>
+</html>
